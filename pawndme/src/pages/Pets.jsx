@@ -1,5 +1,5 @@
 import { useState } from "react";
-import PetCard, { FavoriteButton } from "../components/PetCard";
+import PetCard from "../components/PetCard";
 import { PawScatter } from "../components/Paw";
 import { ActionForm, Field, Load, any, personalities, sizes, types, useApi } from "../components/PageControls";
 import { api } from "../services/api";
@@ -159,9 +159,8 @@ export function PetProfile({ id, account }) {
             <div className="profile-actions">
               {pet.status === "available" && !sent && !pet.has_applied && !applying &&
                 (account.user?.account_type === "adopter" ?
-                  <button className="primary-btn" onClick={() => setApplying(true)}>Apply to Adopt →</button> :
+                  <button className="primary-btn" onClick={() => setApplying(true)}>Apply to Adopt</button> :
                   !account.user && <a href={account.loginLink} className="primary-btn">Log in to Apply</a>)}
-              <FavoriteButton pet={pet} account={account} />
             </div>
             {(sent || pet.has_applied) ? <p role="status">Your adoption application has been sent.</p> :
               pet.status === "available" && applying && account.user?.account_type === "adopter" && (

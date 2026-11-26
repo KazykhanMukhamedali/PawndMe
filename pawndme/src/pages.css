@@ -110,6 +110,8 @@ form fieldset { border: 0; min-width: 0; }
 .page-form button,
 .filter-form button { cursor: pointer; }
 .form-error { color: #a33045; margin-top: 10px; }
+/* Log out keeps its text width instead of stretching across the form */
+.logout-form fieldset { justify-items: start; }
 button:disabled { opacity: .65; cursor: wait; }
 .catalog-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .empty-state { padding: 36px 16px; text-align: center; background: #f5f8fc; border-radius: 12px; }

@@ -291,6 +291,7 @@
 }
 
 .pet-card {
+  position: relative;
   border: 1px solid #e1e5ea;
   border-radius: 16px;
   overflow: hidden;
@@ -349,6 +350,8 @@
   color: #b6c0c9;
   display: grid;
   place-items: center;
+  z-index: 2; /* stays clickable above the card-wide link */
+  cursor: pointer;
 }
 
 .favorite-btn.active {
@@ -406,6 +409,18 @@
   gap: 4px;
   font-weight: 900;
   color: #64859b;
+}
+
+/* Stretch the View Profile link over the whole card so any click opens the profile */
+.pet-footer a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.pet-card:hover .pet-footer a {
+  text-decoration: underline;
 }
 
 /* CATEGORIES */

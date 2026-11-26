@@ -36,7 +36,7 @@ export function Account({ account, logout, path, query, onUserChange }) {
             <h1>My Profile</h1>
             <div className="account-panel">
               <ProfileSettings account={account} onUserChange={onUserChange} />
-              <ActionForm onAction={logout}><button className="outline-btn">Log out</button></ActionForm>
+              <ActionForm onAction={logout} className="page-form logout-form"><button className="outline-btn">Log out</button></ActionForm>
             </div>
             {user.account_type === "adopter" && <Favorites account={account} embedded />}
           </> : <h1>This page is for shelter staff.</h1>}
