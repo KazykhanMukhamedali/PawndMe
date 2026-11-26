@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from accounts.permissions import IsAdopter, IsShelterStaff
 from animals.models import Animal
 from .models import Application
-from .serializers import ApplicationInputSerializer, ApplicationSerializer
+from .serializers import ApplicationInputSerializer, ApplicationSerializer, MyApplicationSerializer
 
 
 @api_view(['POST'])
@@ -24,6 +24,15 @@ def apply(request, animal_id):
 
     serializer.save(user=request.user, animal=animal)
     return Response({'detail': 'Application sent'}, status=201)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdopter])
+def my_applications(request):
+    applications = Application.objects.filter(user=request.user).select_related(
+        'animal', 'animal__shelter').prefetch_related('animal__photos')
+    data = MyApplicationSerializer(applications, many=True, context={'request': request}).data
+    return Response({'count': len(data), 'results': data})
 
 
 @api_view(['GET'])

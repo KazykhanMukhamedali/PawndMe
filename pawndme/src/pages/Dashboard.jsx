@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActionForm, Field, Load, statuses, useApi } from "../components/PageControls";
-import { Favorites, PetGrid } from "./Pets";
+import { PetGrid } from "./Pets";
 import { DeleteAnimal } from "./Account";
 import { api } from "../services/api";
 
@@ -38,10 +38,36 @@ export function Account({ account, logout, path, query, onUserChange }) {
               <ProfileSettings account={account} onUserChange={onUserChange} />
               <ActionForm onAction={logout} className="page-form logout-form"><button className="outline-btn">Log out</button></ActionForm>
             </div>
-            {user.account_type === "adopter" && <Favorites account={account} embedded />}
+            {user.account_type === "adopter" && <MyApplications account={account} />}
           </> : <h1>This page is for shelter staff.</h1>}
         </div>
       </div>
+    </section>
+  );
+}
+
+// The adopter's own adoption applications and where each one stands
+function MyApplications({ account }) {
+  const state = useApi("/my-applications/", account.token);
+  return (
+    <section className="my-applications">
+      <h2>My Applications</h2>
+      <Load state={state}>{({ results }) => results.length ? (
+        <ul className="account-list">
+          {results.map((item) => (
+            <li key={item.id} className="my-application">
+              {item.animal.photo ? <img src={item.animal.photo} alt="" /> :
+                <span className="my-application-photo" aria-hidden="true" />}
+              <div>
+                <h3><a href={`#/pets/${item.animal.id}`}>{item.animal.name}</a></h3>
+                <p>{item.animal.shelter} · {item.animal.location}</p>
+                <p className="pet-facts">Applied {new Date(item.created_at).toLocaleDateString()}</p>
+              </div>
+              <span className={`application-status ${item.status}`}>{item.status_label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p>You haven’t applied to adopt any pets yet. <a href="#/pets">Explore pets</a></p>}</Load>
     </section>
   );
 }

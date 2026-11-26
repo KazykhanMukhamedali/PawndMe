@@ -226,6 +226,24 @@ button:disabled { opacity: .65; cursor: wait; }
 .pet-profile-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .inner-page > .pet-profile-title { text-align: left; margin-bottom: 0; }
 .pet-profile-layout .pet-gallery { background: white; padding: 14px; border-radius: 16px; align-self: start; }
+.my-applications { margin-top: 28px; }
+.my-applications h2 { margin-bottom: 14px; }
+.account-list .my-application { justify-content: flex-start; background: white; }
+.my-application > div { flex: 1 1 160px; }
+.my-application h3 a { text-decoration: none; }
+.my-application img,
+.my-application-photo { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #e1effb; }
+.application-status {
+  padding: 5px 12px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #e1effb;
+  color: #49677d;
+}
+.application-status.in_review { background: #fff1d6; color: #8a5a00; }
+.application-status.approved { background: #dcf3e3; color: #2f7a47; }
+.application-status.declined { background: #fbe1e7; color: #a33045; }
 .embedded-favorites { margin-top: 28px; }
 .embedded-favorites h2 { margin-bottom: 14px; }
 .about-feature { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 28px; }

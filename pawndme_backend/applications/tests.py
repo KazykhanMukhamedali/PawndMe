@@ -71,6 +71,23 @@ class ApplicationTests(TestCase):
         self.assertEqual(other_staff.get('/api/applications/').data['count'], 0)
         self.assertEqual(self.adopter_client.get('/api/applications/').status_code, 403)
 
+    def test_adopter_sees_own_applications(self):
+        self.adopter_client.post(self.url, APPLICATION, format='json')
+        other_adopter = client_for(make_adopter('petr@mail.com'))
+        self.assertEqual(other_adopter.get('/api/my-applications/').data['count'], 0)
+
+        response = self.adopter_client.get('/api/my-applications/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['count'], 1)
+        item = response.data['results'][0]
+        self.assertEqual(item['status'], 'new')
+        self.assertEqual(item['status_label'], 'New')
+        self.assertEqual(item['animal']['id'], self.animal_id)
+        self.assertNotIn('phone', item)
+
+        self.assertEqual(self.staff_client.get('/api/my-applications/').status_code, 403)
+        self.assertEqual(self.guest.get('/api/my-applications/').status_code, 401)
+
     def test_only_own_shelter_can_review_application(self):
         self.adopter_client.post(self.url, APPLICATION, format='json')
         item = self.staff_client.get('/api/applications/').data['results'][0]
