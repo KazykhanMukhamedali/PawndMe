@@ -169,7 +169,12 @@
   background: #f6b2c8;
   border-radius: 50%;
   color: white;
-  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.play-icon svg {
+  width: 22px;
+  height: 22px;
 }
 
 .hero-visual {
