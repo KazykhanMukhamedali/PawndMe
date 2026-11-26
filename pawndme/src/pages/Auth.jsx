@@ -53,6 +53,12 @@ export default function Auth({ path, query, onLogin }) {
     }
   }
 
+  // Reminds the user which account type they picked on the first step
+  const roleBadge = register && role && <p className="role-badge">
+    Account type: <strong>{role === "shelter_staff" ? "Shelter" : "Adopter"}</strong>
+    <button type="button" onClick={() => { setDetails(null); setRole(""); }}>Change</button>
+  </p>;
+
   if (register && !role) return <section className="auth-page">
     <h1>Create an Account</h1>
     <ActionForm onAction={(data) => setRole(data.get("role"))}>
@@ -67,6 +73,7 @@ export default function Auth({ path, query, onLogin }) {
 
   if (register && details) return <section className="auth-page">
     <h1>Tell Us About Your Shelter</h1>
+    {roleBadge}
     <ActionForm onAction={submit}>
       <Field label="Shelter name" name="shelter_name" required maxLength={100} />
       <Field label="Location" name="shelter_city" required maxLength={100} />
@@ -80,6 +87,7 @@ export default function Auth({ path, query, onLogin }) {
   return (
     <section className="auth-page">
       <h1>{titles[path]}</h1>
+      {roleBadge}
       {path === "/password-updated" ? <a className="primary-btn" href={loginLink}>Back to Log In</a> :
         reset && (!params.get("uid") || !params.get("token")) ? (
           <p>This reset link is incomplete. <a href="#/forgot-password">Request a new link.</a></p>
@@ -100,8 +108,6 @@ export default function Auth({ path, query, onLogin }) {
           </ActionForm>
         )}
       {login ? <p>Don’t have an account? <a href={`#/register${query ? `?${query}` : ""}`}>Sign up</a></p> :
-        path !== "/password-updated" && <p><a href={loginLink}>← Back to Log In</a></p>}
-      {register && <button className="outline-btn" onClick={() => setRole("")}>Change account type</button>}
-    </section>
+        path !== "/password-updated" && <p><a href={loginLink}>← Back to Log In</a></p>}    </section>
   );
 }
