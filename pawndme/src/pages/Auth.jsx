@@ -15,7 +15,8 @@ export function isAuthPage(path) {
 }
 
 export default function Auth({ path, query, onLogin }) {
-  const [staff, setStaff] = useState(false);
+  const [role, setRole] = useState(() => new URLSearchParams(query).get("role") === "shelter_staff" ? "shelter_staff" : "");
+  const [details, setDetails] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const params = new URLSearchParams(query);
@@ -26,11 +27,17 @@ export default function Auth({ path, query, onLogin }) {
   const loginLink = "#/login" + (params.has("next") ? `?${new URLSearchParams({ next: params.get("next") })}` : "");
 
   async function submit(data) {
-    const body = Object.fromEntries(data);
-    if ((register || reset) && body.password !== body.confirm_password) {
+    const body = { ...details, ...Object.fromEntries(data) };
+    if (((register && !details) || reset) && body.password !== body.confirm_password) {
       throw new Error("Passwords do not match.");
     }
     delete body.confirm_password;
+    if (register) body.account_type = role;
+    if (register && role === "shelter_staff" && !details) {
+      setDetails(body);
+      setShowPassword(false);
+      return;
+    }
     if (reset) {
       body.uid = params.get("uid");
       body.token = params.get("token");
@@ -41,9 +48,34 @@ export default function Auth({ path, query, onLogin }) {
     else {
       onLogin(response);
       const next = params.get("next");
-      location.hash = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+      location.hash = next?.startsWith("/") && !next.startsWith("//") ? next :
+        response.user.account_type === "shelter_staff" ? "/account" : "/";
     }
   }
+
+  if (register && !role) return <section className="auth-page">
+    <h1>Create an Account</h1>
+    <ActionForm onAction={(data) => setRole(data.get("role"))}>
+      <label className="role-option"><span><strong>Adopter</strong><small>I want to find and adopt a pet.</small></span>
+        <input type="radio" name="role" value="adopter" required /></label>
+      <label className="role-option"><span><strong>Shelter</strong><small>I work at a shelter and want to manage adoptions.</small></span>
+        <input type="radio" name="role" value="shelter_staff" required /></label>
+      <button className="primary-btn">Continue</button>
+    </ActionForm>
+    <p><a href={loginLink}>← Back to Log In</a></p>
+  </section>;
+
+  if (register && details) return <section className="auth-page">
+    <h1>Tell Us About Your Shelter</h1>
+    <ActionForm onAction={submit}>
+      <Field label="Shelter name" name="shelter_name" required maxLength={100} />
+      <Field label="Location" name="shelter_city" required maxLength={100} />
+      <Field label="Contact phone" name="shelter_phone" type="tel" required maxLength={30} />
+      <Field label="Short description (optional)" name="shelter_description" multiline maxLength={200} />
+      <button className="primary-btn">Create Account</button>
+    </ActionForm>
+    <button className="outline-btn" onClick={() => setDetails(null)}>Back to account details</button>
+  </section>;
 
   return (
     <section className="auth-page">
@@ -63,20 +95,13 @@ export default function Auth({ path, query, onLogin }) {
               <label className="show-password"><input type="checkbox" checked={showPassword}
                 onChange={(event) => setShowPassword(event.target.checked)} /> Show password</label>
             </>}
-            {register && <>
-              <Field label="Account type" name="account_type" options={[["adopter", "Adopter"], ["shelter_staff", "Shelter staff"]]}
-                onChange={(event) => setStaff(event.target.value === "shelter_staff")} />
-              {staff && <>
-                <Field label="Shelter name" name="shelter_name" required maxLength={100} />
-                <Field label="Shelter city" name="shelter_city" required maxLength={100} />
-              </>}
-            </>}
             {login && <a className="auth-inline-link" href="#/forgot-password">Forgot Password?</a>}
             <button className="primary-btn">{forgot ? "Send Reset Link" : titles[path]}</button>
           </ActionForm>
         )}
       {login ? <p>Don’t have an account? <a href={`#/register${query ? `?${query}` : ""}`}>Sign up</a></p> :
         path !== "/password-updated" && <p><a href={loginLink}>← Back to Log In</a></p>}
+      {register && <button className="outline-btn" onClick={() => setRole("")}>Change account type</button>}
     </section>
   );
 }

@@ -4,12 +4,33 @@ from django.core import mail
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from config.test_helpers import client_for, make_adopter
+from config.test_helpers import client_for, make_adopter, make_staff
 
 
 class AuthTests(TestCase):
     def setUp(self):
         self.client = APIClient()
+
+    def test_profile_updates_only_editable_fields(self):
+        user = make_adopter()
+        client = client_for(user)
+        response = client.patch('/api/auth/me/', {
+            'full_name': 'Anna Ivanova', 'phone': '+77001234567', 'account_type': 'shelter_staff',
+        }, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(client.get('/api/auth/me/').data['full_name'], 'Anna Ivanova')
+        self.assertEqual(response.data['phone'], '+77001234567')
+        self.assertEqual(response.data['account_type'], 'adopter')
+        self.assertEqual(client.patch('/api/auth/shelter/', {'name': 'Other'}, format='json').status_code, 403)
+
+    def test_shelter_settings_are_saved(self):
+        client = client_for(make_staff())
+        response = client.patch('/api/auth/shelter/', {
+            'city': 'Astana', 'phone': '+77001234567', 'description': 'Local rescue',
+        }, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(client.get('/api/auth/me/').data['shelter'], response.data['shelter'])
+        self.assertEqual(response.data['shelter']['description'], 'Local rescue')
 
     def test_register_adopter(self):
         response = self.client.post('/api/auth/register/', {

@@ -5,6 +5,8 @@ from django.db import models
 class Shelter(models.Model):
     name = models.CharField(max_length=100)
     city = models.CharField(max_length=100)
+    phone = models.CharField(max_length=30, blank=True)
+    description = models.CharField(max_length=200, blank=True)
 
     class Meta:
         constraints = [
@@ -24,6 +26,7 @@ class User(AbstractUser):
     ]
 
     account_type = models.CharField(max_length=20, choices=ACCOUNT_TYPES, default=ADOPTER)
+    phone = models.CharField(max_length=30, blank=True)
     # Only shelter staff have a shelter
     shelter = models.ForeignKey(Shelter, null=True, blank=True, on_delete=models.SET_NULL, related_name='staff')
 

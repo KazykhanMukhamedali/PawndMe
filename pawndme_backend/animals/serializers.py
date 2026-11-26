@@ -9,7 +9,7 @@ class AnimalInputSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Animal
-        fields = ['name', 'type', 'age', 'size', 'location', 'personality', 'health_info', 'description']
+        fields = ['name', 'breed', 'gender', 'type', 'age', 'size', 'location', 'personality', 'health_info', 'description', 'status']
 
 
 class AnimalSerializer(serializers.ModelSerializer):
@@ -22,7 +22,7 @@ class AnimalSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Animal
-        fields = ['id', 'name', 'type', 'age', 'size', 'location', 'personality', 'health_info',
+        fields = ['id', 'name', 'breed', 'gender', 'type', 'age', 'size', 'location', 'personality', 'health_info',
                   'description', 'status', 'status_label', 'photos', 'shelter',
                   'is_favorite', 'has_applied', 'created_at']
 

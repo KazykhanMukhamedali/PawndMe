@@ -1,70 +1,20 @@
-import { useState } from "react";
 import { ActionForm, Field, Load, any, personalities, sizes, statuses, types, useApi } from "../components/PageControls";
 import { api } from "../services/api";
-
-export function Account({ account, logout }) {
-  const [revision, setRevision] = useState(0);
-  const staff = account.user?.account_type === "shelter_staff";
-  const animals = useApi(staff ? "/my-animals/" : null, account.token, revision);
-  const applications = useApi(staff ? "/applications/" : null, account.token, revision);
-  if (!account.user) return <section className="container inner-page"><h1>My Account</h1><a href={account.loginLink}>Log in</a></section>;
-
-  return (
-    <section className="container inner-page">
-      <h1>My Account</h1>
-      <p>{account.user.email} · {account.user.account_type_label}</p>
-      <ActionForm onAction={logout}><button className="outline-btn">Log out</button></ActionForm>
-      {staff && <>
-        <div className="section-bar">
-          <h2>{account.user.shelter?.name || "Shelter"} · Animals</h2>
-          <a href="#/account/animals/new" className="primary-btn">Add animal</a>
-        </div>
-        <Load state={animals}>{({ results }) => results.length ? (
-          <ul className="account-list">{results.map((animal) => (
-            <li key={animal.id}>
-              <div>
-                <a href={`#/pets/${animal.id}`}>{animal.name}</a>
-                <p>{animal.status_label} · <a href={`#/account/animals/${animal.id}`}>Edit profile</a></p>
-              </div>
-              <ActionForm onAction={async (data) => {
-                await api(`/animals/${animal.id}/status/`, { token: account.token, method: "PATCH", body: Object.fromEntries(data) });
-                setRevision((current) => current + 1);
-              }}>
-                <Field label="Status" name="status" options={statuses} defaultValue={animal.status} />
-                <button className="outline-btn">Update status</button>
-              </ActionForm>
-            </li>
-          ))}</ul>
-        ) : <p>No animals in your shelter yet.</p>}</Load>
-        <h2>Adoption applications</h2>
-        <Load state={applications}>{({ results }) => results.length ? (
-          <ul className="account-list">{results.map((application) => (
-            <li key={application.id}>
-              <div>
-                <h3><a href={`#/pets/${application.animal.id}`}>{application.animal.name}</a> · {application.full_name}</h3>
-                <p>{application.email} · {application.phone}</p>
-                <p>{application.message}</p>
-              </div>
-            </li>
-          ))}</ul>
-        ) : <p>No applications yet.</p>}</Load>
-      </>}
-    </section>
-  );
-}
 
 export function AnimalEditor({ id, account }) {
   const staff = account.user?.account_type === "shelter_staff";
   const state = useApi(staff && id ? `/animals/${id}/` : null, account.token);
   return (
-    <section className="container inner-page">
-      <a href="#/account">← My Account</a>
-      <h1>{id ? "Edit animal profile" : "Add animal"}</h1>
+    <section className="account-background">
+      <div className="container account-layout"><div className="account-panel">
+      <a href="#/account/animals">← My Animals</a>
+      <h1>{id ? "Edit Pet" : "Add New Pet"}</h1>
       {staff ? id ? <Load state={state}>{(animal) =>
         animal.shelter.id === account.user.shelter?.id ? <AnimalForm animal={animal} token={account.token} /> :
           <p>You can only edit animals from your shelter.</p>
       }</Load> : <AnimalForm token={account.token} /> :
         <p>{account.user ? "This page is for shelter staff." : <a href={account.loginLink}>Log in as shelter staff</a>}</p>}
+      </div></div>
     </section>
   );
 }
@@ -77,16 +27,19 @@ function AnimalForm({ animal, token }) {
     await api(animal ? `/animals/${animal.id}/` : "/animals/", {
       token, method: animal ? "PATCH" : "POST", body: data,
     });
-    location.hash = "/account";
+    location.hash = "/account/animals";
   }
 
   return (
     <>
       <ActionForm onAction={save}>
         <Field label="Name" name="name" defaultValue={animal?.name} required maxLength={50} />
+        <Field label="Breed" name="breed" defaultValue={animal?.breed} maxLength={100} />
+        <Field label="Gender" name="gender" options={any("Unknown", [["female", "Female"], ["male", "Male"]])} defaultValue={animal?.gender} />
         <Field label="Type" name="type" options={types} defaultValue={animal?.type} />
         <Field label="Age in years (0 if under 1)" name="age" type="number" min={0} max={32767} defaultValue={animal?.age} required />
         <Field label="Size" name="size" options={sizes} defaultValue={animal?.size} />
+        {animal && <Field label="Status" name="status" options={statuses} defaultValue={animal.status} />}
         <Field label="Location" name="location" defaultValue={animal?.location} required maxLength={100} />
         <Field label="Personality" name="personality" options={any("Select personality", personalities)} defaultValue={animal?.personality} />
         <Field label="Health information" name="health_info" defaultValue={animal?.health_info} multiline />
@@ -95,11 +48,15 @@ function AnimalForm({ animal, token }) {
           name="photos" type="file" accept="image/jpeg,image/png" multiple required={!animal} />
         <button className="primary-btn">Save profile</button>
       </ActionForm>
-      {animal && <ActionForm onAction={async () => {
-        if (!window.confirm(`Delete ${animal.name}’s profile and its adoption applications?`)) return;
-        await api(`/animals/${animal.id}/`, { token, method: "DELETE" });
-        location.hash = "/account";
-      }}><button className="outline-btn danger-btn">Delete profile</button></ActionForm>}
+      {animal && <DeleteAnimal animal={animal} token={token} onDeleted={() => { location.hash = "/account/animals"; }} />}
     </>
   );
+}
+
+export function DeleteAnimal({ animal, token, onDeleted }) {
+  return <ActionForm onAction={async () => {
+    if (!window.confirm(`Delete ${animal.name}’s profile and its adoption applications?`)) return;
+    await api(`/animals/${animal.id}/`, { token, method: "DELETE" });
+    onDeleted();
+  }}><button className="outline-btn danger-btn">Delete profile</button></ActionForm>;
 }

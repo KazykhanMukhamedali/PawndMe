@@ -12,6 +12,8 @@ class Animal(models.Model):
 
     shelter = models.ForeignKey(Shelter, on_delete=models.CASCADE, related_name='animals')
     name = models.CharField(max_length=50)
+    breed = models.CharField(max_length=100, blank=True)
+    gender = models.CharField(max_length=6, choices=[('male', 'Male'), ('female', 'Female')], blank=True)
     type = models.CharField(max_length=10, choices=TYPES)
     age = models.PositiveSmallIntegerField(help_text='Age in years, 0 means younger than 1 year')
     size = models.CharField(max_length=10, choices=SIZES)

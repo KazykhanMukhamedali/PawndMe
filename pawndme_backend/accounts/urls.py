@@ -6,6 +6,7 @@ urlpatterns = [
     path('login/', views.login),
     path('logout/', views.logout),
     path('me/', views.me),
+    path('shelter/', views.shelter_profile),
     path('forgot-password/', views.forgot_password),
     path('reset-password/', views.reset_password),
 ]

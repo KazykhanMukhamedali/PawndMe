@@ -1,5 +1,5 @@
 import { useState } from "react";
-import PetCard from "../components/PetCard";
+import PetCard, { FavoriteButton } from "../components/PetCard";
 import { PawScatter } from "../components/Paw";
 import { ActionForm, Field, Load, any, personalities, sizes, types, useApi } from "../components/PageControls";
 import { api } from "../services/api";
@@ -31,7 +31,9 @@ export function PetGrid({ pets, account, empty = "No pets found.", onRemoved }) 
 export function Catalog({ query, account }) {
   const params = new URLSearchParams(query);
   const page = Math.max(1, Number(params.get("page")) || 1);
+  const sort = params.get("sort") || "newest";
   params.delete("page");
+  params.delete("sort");
   const state = useApi(`/animals/?${params}`, account.token);
   const locations = useApi("/animals/locations/");
   const cityOptions = new Set(locations.data ?? []);
@@ -42,6 +44,7 @@ export function Catalog({ query, account }) {
     for (const [name, value] of data) {
       if (value.trim()) next.set(name, value.trim());
     }
+    if (sort !== "newest") next.set("sort", sort);
     location.hash = `/pets${next.size ? `?${next}` : ""}`;
   }
 
@@ -64,7 +67,7 @@ export function Catalog({ query, account }) {
       </div>
       <section className="container browse-page">
         <ActionForm key={`${params}|${resets}`} onAction={filter} className="filter-form">
-          <Field label="Search by name" name="search" type="search" placeholder="Enter a pet’s name" defaultValue={params.get("search") ?? ""} />
+          <Field label="Search by name, breed or location" name="search" type="search" placeholder="Name, breed or location" defaultValue={params.get("search") ?? ""} />
           <div className="filter-row">
             <Field label="Animal" name="type" options={any("All animals", types)} defaultValue={params.get("type") ?? ""} />
             <Field label="Size" name="size" options={any("Any size", sizes)} defaultValue={params.get("size") ?? ""} />
@@ -76,17 +79,29 @@ export function Catalog({ query, account }) {
           </div>
         </ActionForm>
         <Load state={state}>{({ results }) => {
+          const sorted = [...results];
+          if (sort === "name") sorted.sort((left, right) => left.name.localeCompare(right.name));
+          if (sort === "youngest") sorted.sort((left, right) => left.age - right.age);
           const pages = Math.max(1, Math.ceil(results.length / pageSize));
           const current = Math.min(Math.floor(page), pages);
           const pageLink = (number) => {
             const next = new URLSearchParams(params);
+            if (sort !== "newest") next.set("sort", sort);
             next.set("page", number);
             return `#/pets?${next}`;
           };
           return (
             <>
-              <p className="results-count">{results.length} {results.length === 1 ? "pet" : "pets"} found</p>
-              <PetGrid pets={results.slice((current - 1) * pageSize, current * pageSize)} account={account} />
+              <div className="catalog-toolbar">
+                <p>{results.length} {results.length === 1 ? "pet" : "pets"} found</p>
+                <Field label="Sort by" value={sort} options={[["newest", "Newest first"], ["name", "Name A–Z"], ["youngest", "Youngest first"]]}
+                  onChange={(event) => {
+                    const next = new URLSearchParams(params);
+                    next.set("sort", event.target.value);
+                    location.hash = `/pets?${next}`;
+                  }} />
+              </div>
+              <PetGrid pets={sorted.slice((current - 1) * pageSize, current * pageSize)} account={account} />
               {pages > 1 && <nav className="pagination" aria-label="Catalog pages">
                 {current > 1 && <a href={pageLink(current - 1)}>Previous</a>}
                 <span>Page {current} of {pages}</span>
@@ -100,14 +115,14 @@ export function Catalog({ query, account }) {
   );
 }
 
-export function Favorites({ account }) {
+export function Favorites({ account, embedded = false }) {
   const [revision, setRevision] = useState(0);
   const adopter = account.user?.account_type === "adopter";
   const state = useApi(adopter ? "/favorites/" : null, account.token, revision);
 
   return (
-    <section className="container inner-page">
-      <h1>Your Favorite Paws</h1>
+    <section className={embedded ? "embedded-favorites" : "container inner-page"}>
+      {embedded ? <h2>My Favorites</h2> : <h1>Your Favorite Paws</h1>}
       {adopter ? <Load state={state}>{({ results }) =>
         <PetGrid pets={results} account={account} empty="You haven’t saved any pets yet." onRemoved={() => setRevision((value) => value + 1)} />
       }</Load> : account.user ? <p>Favorites are available to adopters.</p> :
@@ -119,43 +134,56 @@ export function Favorites({ account }) {
 export function PetProfile({ id, account }) {
   const state = useApi(`/animals/${id}/`, account.token);
   const [sent, setSent] = useState(false);
+  const [applying, setApplying] = useState(false);
 
   return (
-    <section className="container inner-page">
+    <section className="account-background">
+    <div className="container inner-page">
       <a href="#/pets">← Explore Pets</a>
       <Load state={state}>{(pet) => (
-        <div className="profile-layout">
+        <>
+        <h1 className="pet-profile-title">Meet {pet.name}</h1>
+        <div className="profile-layout pet-profile-layout">
           <div className="pet-gallery">
             {pet.photos.length ? pet.photos.map((photo, index) => (
               <img key={photo} src={photo} alt={`${pet.name}, photo ${index + 1}`} />
             )) : <div className="photo-placeholder">No photo available</div>}
           </div>
-          <div>
+          <div className="account-panel">
             <p className="eyebrow">{pet.status_label}</p>
             <h1>{pet.name}</h1>
-            <p className="pet-facts">{pet.type} · {pet.age ? `${pet.age} yr` : "Under 1 yr"} · {pet.size}{pet.personality && ` · ${pet.personality}`}</p>
+            <p className="pet-facts">{pet.breed || pet.type} · {pet.age ? `${pet.age} yr` : "Under 1 yr"}{pet.gender && ` · ${pet.gender}`} · {pet.size}{pet.personality && ` · ${pet.personality}`}</p>
             <p>{pet.shelter.name} · {pet.location}</p>
             {pet.description && <><h2>About {pet.name}</h2><p>{pet.description}</p></>}
             {pet.health_info && <><h2>Health information</h2><p>{pet.health_info}</p></>}
+            <div className="profile-actions">
+              {pet.status === "available" && !sent && !pet.has_applied && !applying &&
+                (account.user?.account_type === "adopter" ?
+                  <button className="primary-btn" onClick={() => setApplying(true)}>Apply to Adopt →</button> :
+                  !account.user && <a href={account.loginLink} className="primary-btn">Log in to Apply</a>)}
+              <FavoriteButton pet={pet} account={account} />
+            </div>
             {(sent || pet.has_applied) ? <p role="status">Your adoption application has been sent.</p> :
-              pet.status === "available" && (account.user?.account_type === "adopter" ? (
+              pet.status === "available" && applying && account.user?.account_type === "adopter" && (
                 <>
                   <h2>Apply to adopt {pet.name}</h2>
                   <ActionForm onAction={async (data) => {
                     await api(`/animals/${id}/apply/`, { token: account.token, method: "POST", body: Object.fromEntries(data) });
                     setSent(true);
                   }}>
-                    <Field label="Full name" name="full_name" required maxLength={100} />
-                    <Field label="Phone number" name="phone" type="tel" required maxLength={30} />
+                    <Field label="Full name" name="full_name" defaultValue={account.user.full_name?.slice(0, 100)} required maxLength={100} />
+                    <Field label="Phone number" name="phone" type="tel" defaultValue={account.user.phone} required maxLength={30} />
                     <Field label="Email" name="email" type="email" defaultValue={account.user.email} required />
                     <Field label="Tell us about your home and experience with pets" name="message" multiline required maxLength={500} />
                     <button className="primary-btn">Send application</button>
                   </ActionForm>
                 </>
-              ) : !account.user && <p><a href={account.loginLink}>Log in</a> to apply for adoption.</p>)}
+              )}
           </div>
         </div>
+        </>
       )}</Load>
+    </div>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from PIL import Image
 from rest_framework.decorators import api_view, permission_classes
@@ -55,7 +56,7 @@ def animal_list_create(request):
         location = request.query_params.get('location', '').strip()
 
         if search != '':
-            animals = animals.filter(name__icontains=search)
+            animals = animals.filter(Q(name__icontains=search) | Q(breed__icontains=search) | Q(location__icontains=search))
         if animal_type != '':
             animals = animals.filter(type=animal_type)
         if size != '':

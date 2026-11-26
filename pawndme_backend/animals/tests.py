@@ -125,6 +125,17 @@ class AnimalTests(TestCase):
         self.assertEqual(response.data['count'], 1)
         self.assertEqual(response.data['results'][0]['name'], 'Bella')
 
+    def test_catalog_searches_breed_and_city(self):
+        staff = client_for(make_staff('catalog-staff@mail.com'))
+        response = staff.post('/api/animals/', animal_form(breed='Golden Retriever', gender='female',
+                                                            location='Kyzylorda'), format='multipart')
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data['gender'], 'female')
+        for term in ('Retriever', 'Kyzylorda'):
+            response = APIClient().get('/api/animals/', {'search': term})
+            self.assertEqual(response.data['count'], 1)
+            self.assertEqual(response.data['results'][0]['breed'], 'Golden Retriever')
+
     def test_no_result(self):
         self.fill_catalog()
         response = self.guest.get('/api/animals/?type=cat&size=large&location=Almaty')

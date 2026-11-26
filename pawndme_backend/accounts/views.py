@@ -6,25 +6,40 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.validators import validate_email
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework.authtoken.models import Token
+from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from .models import Shelter, User
+from .permissions import IsShelterStaff
+
+
+class ShelterProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Shelter
+        fields = ['id', 'name', 'city', 'phone', 'description']
+
+
+class UserProfileSerializer(serializers.Serializer):
+    full_name = serializers.CharField(max_length=150, source='first_name')
+    phone = serializers.CharField(max_length=30, allow_blank=True)
 
 
 def user_data(user):
     shelter = None
     if user.shelter is not None:
-        shelter = {'id': user.shelter.id, 'name': user.shelter.name, 'city': user.shelter.city}
+        shelter = ShelterProfileSerializer(user.shelter).data
     return {
         'id': user.id,
         'email': user.email,
+        'full_name': user.get_full_name(),
+        'phone': user.phone,
         'account_type': user.account_type,
         'account_type_label': user.get_account_type_display(),
         'shelter': shelter,
@@ -40,6 +55,8 @@ def register(request):
     account_type = str(request.data.get('account_type', 'adopter'))
     shelter_name = str(request.data.get('shelter_name', '')).strip()
     shelter_city = str(request.data.get('shelter_city', '')).strip()
+    shelter_phone = str(request.data.get('shelter_phone', '')).strip()
+    shelter_description = str(request.data.get('shelter_description', '')).strip()
     full_name = str(request.data.get('full_name', '')).strip()
 
     errors = {}
@@ -69,13 +86,20 @@ def register(request):
             errors['shelter_city'] = ['Enter the shelter city']
         elif len(shelter_city) > 100:
             errors['shelter_city'] = ['Enter a shelter city of at most 100 characters']
+        if len(shelter_phone) > 30:
+            errors['shelter_phone'] = ['Enter a phone number of at most 30 characters']
+        if len(shelter_description) > 200:
+            errors['shelter_description'] = ['Enter a description of at most 200 characters']
 
     if errors:
         return Response(errors, status=400)
 
     shelter = None
     if account_type == 'shelter_staff':
-        shelter, created = Shelter.objects.get_or_create(name=shelter_name, city=shelter_city)
+        shelter, created = Shelter.objects.get_or_create(
+            name=shelter_name, city=shelter_city,
+            defaults={'phone': shelter_phone, 'description': shelter_description},
+        )
         if not created:
             return Response({'shelter_name': ['This shelter already exists. Contact an administrator for access.']}, status=400)
 
@@ -107,9 +131,30 @@ def logout(request):
     return Response({'detail': 'Logged out'})
 
 
-@api_view(['GET'])
+@api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def me(request):
+    if request.method == 'PATCH':
+        serializer = UserProfileSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        for field, value in serializer.validated_data.items():
+            setattr(request.user, field, value)
+        if 'first_name' in serializer.validated_data:
+            request.user.last_name = ''
+        request.user.save(update_fields=['first_name', 'last_name', 'phone'])
+    return Response(user_data(request.user))
+
+
+@api_view(['PATCH'])
+@permission_classes([IsShelterStaff])
+def shelter_profile(request):
+    serializer = ShelterProfileSerializer(request.user.shelter, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    try:
+        with transaction.atomic():
+            serializer.save()
+    except IntegrityError:
+        return Response({'detail': 'A shelter with this name and city already exists.'}, status=400)
     return Response(user_data(request.user))
 
 

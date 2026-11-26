@@ -5,6 +5,12 @@ from animals.models import Animal
 
 
 class Application(models.Model):
+    class Status(models.TextChoices):
+        NEW = 'new', 'New'
+        IN_REVIEW = 'in_review', 'In Review'
+        APPROVED = 'approved', 'Approved'
+        DECLINED = 'declined', 'Declined'
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='applications')
     animal = models.ForeignKey(Animal, on_delete=models.CASCADE, related_name='applications')
     full_name = models.CharField(max_length=100)
@@ -12,6 +18,7 @@ class Application(models.Model):
     email = models.EmailField()
     message = models.CharField(max_length=500, help_text='Living conditions and pet experience')
     created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.NEW)
 
     class Meta:
         constraints = [

@@ -32,3 +32,18 @@ def application_list(request):
     applications = Application.objects.filter(animal__shelter=request.user.shelter).select_related('animal')
     data = ApplicationSerializer(applications, many=True).data
     return Response({'count': len(data), 'results': data})
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsShelterStaff])
+def application_detail(request, pk):
+    application = get_object_or_404(
+        Application.objects.select_related('animal'), pk=pk, animal__shelter=request.user.shelter,
+    )
+    if request.method == 'PATCH':
+        status = request.data.get('status')
+        if status not in Application.Status.values:
+            return Response({'status': ['Choose a valid application status.']}, status=400)
+        application.status = status
+        application.save(update_fields=['status'])
+    return Response(ApplicationSerializer(application).data)

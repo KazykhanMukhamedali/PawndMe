@@ -32,7 +32,7 @@ export function ActionForm({ onAction, children, className = "page-form" }) {
 
   async function submit(event) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const data = new FormData(event.currentTarget, event.nativeEvent.submitter);
     setBusy(true);
     setError("");
     try {

@@ -70,3 +70,17 @@ class ApplicationTests(TestCase):
         other_staff = client_for(make_staff('other@mail.com', 'Other Shelter', 'Astana'))
         self.assertEqual(other_staff.get('/api/applications/').data['count'], 0)
         self.assertEqual(self.adopter_client.get('/api/applications/').status_code, 403)
+
+    def test_only_own_shelter_can_review_application(self):
+        self.adopter_client.post(self.url, APPLICATION, format='json')
+        item = self.staff_client.get('/api/applications/').data['results'][0]
+        url = f"/api/applications/{item['id']}/"
+        self.assertEqual(item['status'], 'new')
+        other_staff = client_for(make_staff('other@mail.com', 'Other Shelter', 'Astana'))
+        self.assertEqual(other_staff.get(url).status_code, 404)
+        self.assertEqual(other_staff.patch(url, {'status': 'approved'}, format='json').status_code, 404)
+        self.assertEqual(self.adopter_client.get(url).status_code, 403)
+        self.assertEqual(self.staff_client.patch(url, {'status': 'invalid'}, format='json').status_code, 400)
+        for status in ('in_review', 'approved', 'declined'):
+            self.assertEqual(self.staff_client.patch(url, {'status': status}, format='json').status_code, 200)
+            self.assertEqual(self.staff_client.get(url).data['status'], status)

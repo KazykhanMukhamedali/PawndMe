@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { api } from "../services/api";
 import Paw from "./Paw";
 
-export default function PetCard({ pet, account, onRemoved }) {
+export function FavoriteButton({ pet, account, onRemoved, compact }) {
   const [favorite, setFavorite] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -29,6 +29,19 @@ export default function PetCard({ pet, account, onRemoved }) {
     }
   }
 
+  if (account.user?.account_type === "shelter_staff") return null;
+  return <>
+    <button type="button"
+      className={compact ? `favorite-btn ${isFavorite ? "active" : ""}` : "outline-btn"}
+      aria-label={`${isFavorite ? "Remove" : "Add"} ${pet.name} ${isFavorite ? "from" : "to"} favorites`}
+      aria-pressed={isFavorite} onClick={toggleFavorite} disabled={busy}>
+      {compact ? (isFavorite ? "♥" : "♡") : (isFavorite ? "♥ Remove from Favorites" : "♡ Add to Favorites")}
+    </button>
+    {error && <p className="form-error" role="alert">{error}</p>}
+  </>;
+}
+
+export default function PetCard({ pet, account, onRemoved }) {
   return (
     <article className="pet-card">
       <div className="pet-image">
@@ -41,27 +54,14 @@ export default function PetCard({ pet, account, onRemoved }) {
           {pet.status_label}
         </span>
 
-        {account.user?.account_type !== "shelter_staff" && <button
-          type="button"
-          className={`favorite-btn ${isFavorite ? "active" : ""}`}
-          aria-label={
-            isFavorite
-              ? `Remove ${pet.name} from favorites`
-              : `Add ${pet.name} to favorites`
-          }
-          aria-pressed={isFavorite}
-          onClick={toggleFavorite}
-          disabled={busy}
-        >
-          {isFavorite ? "♥" : "♡"}
-        </button>}
+        <FavoriteButton pet={pet} account={account} compact onRemoved={onRemoved} />
       </div>
 
       <div className="pet-info">
         <div className="pet-heading">
           <div>
             <h3>{pet.name}</h3>
-            <p className="pet-facts">{pet.type}</p>
+            <p className="pet-facts">{pet.breed || pet.type}</p>
           </div>
           <Paw className={`paw-icon paw-${pet.type}`} />
         </div>
@@ -78,7 +78,6 @@ export default function PetCard({ pet, account, onRemoved }) {
             View Profile <ArrowRight size={14} aria-hidden="true" />
           </a>
         </div>
-        {error && <p className="form-error" role="alert">{error}</p>}
       </div>
     </article>
   );
