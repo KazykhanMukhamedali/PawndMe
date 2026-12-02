@@ -96,9 +96,12 @@ function ShelterAnimals({ account }) {
     <div className="section-bar"><h1>My Animals</h1><a href="#/account/animals/new" className="primary-btn">+ Add Pet</a></div>
     <Load state={animals}>{({ results }) => results.length ? (
       <ul className="account-list">{results.map((animal) => (
-        <li key={animal.id}>
-          <div><h3><a href={`#/pets/${animal.id}`}>{animal.name}</a></h3>
-            <p>{animal.status_label} · <a href={`#/account/animals/${animal.id}`}>Edit Pet</a></p></div>
+        <li key={animal.id} className="shelter-animal">
+          {animal.photos[0] ? <img className="list-thumb" src={animal.photos[0]} alt="" loading="lazy" /> :
+            <span className="list-thumb" aria-hidden="true" />}
+          <div className="shelter-animal-info"><h3><a href={`#/pets/${animal.id}`}>{animal.name}</a></h3>
+            <p>{animal.status_label}</p>
+            <a href={`#/account/animals/${animal.id}`} className="outline-btn">Edit Pet</a></div>
           <ActionForm onAction={async (data) => {
             await api(`/animals/${animal.id}/status/`, { token: account.token, method: "PATCH", body: Object.fromEntries(data) });
             setRevision((current) => current + 1);

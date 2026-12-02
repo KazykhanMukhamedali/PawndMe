@@ -22,6 +22,46 @@ class ApplicationTests(TestCase):
         self.animal_id = response.data['id']
         self.url = '/api/animals/%d/apply/' % self.animal_id
 
+    def animal_status(self):
+        return self.staff_client.get('/api/animals/%d/' % self.animal_id).data['status']
+
+    def set_animal_status(self, status):
+        response = self.staff_client.patch('/api/animals/%d/status/' % self.animal_id, {'status': status}, format='json')
+        self.assertEqual(response.status_code, 200)
+
+    def review(self, status):
+        item = self.staff_client.get('/api/applications/').data['results'][0]
+        response = self.staff_client.patch(f"/api/applications/{item['id']}/", {'status': status}, format='json')
+        self.assertEqual(response.status_code, 200)
+
+    def test_applying_reserves_the_animal(self):
+        self.assertEqual(self.animal_status(), 'available')
+        self.adopter_client.post(self.url, APPLICATION, format='json')
+        self.assertEqual(self.animal_status(), 'reserved')
+        other_adopter = client_for(make_adopter('petr@mail.com'))
+        self.assertEqual(other_adopter.post(self.url, APPLICATION, format='json').status_code, 400)
+
+    def test_review_decision_updates_animal_status(self):
+        self.adopter_client.post(self.url, APPLICATION, format='json')
+        self.review('approved')
+        self.assertEqual(self.animal_status(), 'adopted')
+        self.review('declined')
+        self.assertEqual(self.animal_status(), 'available')
+        self.review('in_review')
+        self.assertEqual(self.animal_status(), 'reserved')
+
+    def test_declining_keeps_reserved_while_others_wait(self):
+        self.adopter_client.post(self.url, APPLICATION, format='json')
+        self.set_animal_status('available')
+        client_for(make_adopter('petr@mail.com')).post(self.url, APPLICATION, format='json')
+        self.review('declined')  # newest application first
+        self.assertEqual(self.animal_status(), 'reserved')
+
+    def test_manual_status_change_still_works(self):
+        self.adopter_client.post(self.url, APPLICATION, format='json')
+        self.set_animal_status('available')
+        self.assertEqual(self.animal_status(), 'available')
+
     def test_send_application(self):
         response = self.adopter_client.post(self.url, APPLICATION, format='json')
         self.assertEqual(response.status_code, 201)
@@ -58,6 +98,7 @@ class ApplicationTests(TestCase):
 
     def test_shelter_sees_applications(self):
         self.adopter_client.post(self.url, APPLICATION, format='json')
+        self.set_animal_status('available')  # staff reopens the pet by hand
         other_adopter = client_for(make_adopter('petr@mail.com'))
         other_adopter.post(self.url, dict(APPLICATION, full_name='Petr Petrov'), format='json')
         response = self.staff_client.get('/api/applications/')

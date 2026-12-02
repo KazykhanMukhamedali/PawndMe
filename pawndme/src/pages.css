@@ -232,7 +232,22 @@ button:disabled { opacity: .65; cursor: wait; }
 .my-application > div { flex: 1 1 160px; }
 .my-application h3 a { text-decoration: none; }
 .my-application img,
-.my-application-photo { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #e1effb; }
+.my-application-photo,
+.list-thumb { width: 64px; height: 64px; flex-shrink: 0; border-radius: 12px; object-fit: cover; background: #e1effb; }
+/* Shelter animal row: every control sits on one bottom line at the same height */
+.account-list .shelter-animal { justify-content: flex-start; align-items: flex-end; }
+.shelter-animal .list-thumb { align-self: center; }
+.shelter-animal-info { flex: 1 1 140px; }
+.shelter-animal-info h3 a { text-decoration: none; }
+.shelter-animal-info p { margin: 2px 0 8px; }
+.shelter-animal .field select { height: 44px; }
+.shelter-animal .outline-btn {
+  height: 44px;
+  justify-content: center;
+  background: white;
+  text-decoration: none;
+  white-space: nowrap;
+}
 .application-status {
   padding: 5px 12px;
   border-radius: 24px;
